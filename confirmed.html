@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Email confirmed · Name Incantina</title>
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<main class="center">
+  <img class="logo" src="images/logo.png" alt="Name Incantina" style="width:min(280px,100%)">
+  <h1 class="ok" id="title">Email confirmed</h1>
+  <p id="msg">You're on the list. Head back to the app and sign in with your email and password.</p>
+  <p id="back" hidden><a class="button" href="nameincantina://">Open the app</a></p>
+  <p class="faint">Don't have the app on this device? Sign in on the phone where you created your account.</p>
+</main>
+<script>
+// Supabase sends people here after they tap the link in the sign-up email.
+// A bad or expired link comes back with #error=... in the address.
+const info = new URLSearchParams(location.hash.slice(1) || location.search.slice(1));
+if (info.get("error")) {
+  document.getElementById("title").textContent = "That link didn't work";
+  document.getElementById("title").className = "";
+  document.getElementById("msg").textContent =
+    "It may have expired or already been used. Try signing in to the app: if your email is already confirmed, you're in. " +
+    "If not, sign up again to get a fresh link.";
+}
+if (/Android|iPhone|iPad/i.test(navigator.userAgent)) document.getElementById("back").hidden = false;
+</script>
+</body>
+</html>
