@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>New password · Name Incantina</title>
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<main class="center" style="max-width:420px">
+  <img class="logo" src="images/logo.png" alt="Name Incantina" style="width:min(280px,100%)">
+  <h1 id="title">Choose a new password</h1>
+
+  <form id="form" hidden style="text-align:left">
+    <label for="pw">New password (at least 6 characters)</label>
+    <input id="pw" type="password" autocomplete="new-password" minlength="6" required>
+    <label for="pw2">Type it again</label>
+    <input id="pw2" type="password" autocomplete="new-password" minlength="6" required>
+    <p class="error" id="error" hidden></p>
+    <p class="center"><button class="button" id="save" type="submit">Save new password</button></p>
+  </form>
+
+  <p id="msg" class="muted">Checking your link…</p>
+  <p id="back" hidden><a class="button" href="nameincantina://">Open the app</a></p>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+// The link in the "reset your password" email lands here with a one-time sign-in in the address.
+// Public project address and publishable key (the same ones the app ships with; safe to show).
+const SUPABASE_URL = "https://ouaymesbuokbiarnwppi.supabase.co";
+const SUPABASE_KEY = "sb_publishable_scCVLu6XyqLnprWTLeMUnQ_n-IYBTCN";
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false, detectSessionInUrl: true } });
+
+const $ = (id) => document.getElementById(id);
+const phone = /Android|iPhone|iPad/i.test(navigator.userAgent);
+
+function badLink() {
+  $("title").textContent = "That link didn't work";
+  $("msg").textContent = "It may have expired or already been used. In the app, tap \"Forgot password?\" again for a fresh link.";
+  $("form").hidden = true;
+  if (phone) $("back").hidden = false;
+}
+
+(async () => {
+  const info = new URLSearchParams(location.hash.slice(1) || location.search.slice(1));
+  if (info.get("error")) return badLink();
+  // Give the library a moment to read the sign-in from the address.
+  let session = null;
+  for (let i = 0; i < 10 && !session; i++) {
+    session = (await sb.auth.getSession()).data.session;
+    if (!session) await new Promise((r) => setTimeout(r, 300));
+  }
+  if (!session) return badLink();
+  history.replaceState(null, "", location.pathname); // keep the one-time sign-in out of the address bar
+  $("msg").hidden = true;
+  $("form").hidden = false;
+  $("pw").focus();
+})();
+
+$("form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const pw = $("pw").value;
+  const err = $("error");
+  err.hidden = true;
+  if (pw.length < 6) { err.textContent = "Use at least 6 characters."; err.hidden = false; return; }
+  if (pw !== $("pw2").value) { err.textContent = "The two passwords don't match."; err.hidden = false; return; }
+  $("save").disabled = true;
+  const { error } = await sb.auth.updateUser({ password: pw });
+  $("save").disabled = false;
+  if (error) {
+    err.textContent = /different from the old/i.test(error.message)
+      ? "Pick a password different from your old one."
+      : "Couldn't save it: " + error.message;
+    err.hidden = false;
+    return;
+  }
+  await sb.auth.signOut();
+  $("form").hidden = true;
+  $("title").textContent = "Password saved";
+  $("title").className = "ok";
+  $("msg").textContent = "Head back to the app and sign in with your email and new password.";
+  $("msg").hidden = false;
+  if (phone) $("back").hidden = false;
+});
+</script>
+</body>
+</html>
