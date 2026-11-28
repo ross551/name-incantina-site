@@ -45,6 +45,7 @@
     <div class="card">
       <h2 style="margin-top:0">Brief level</h2>
       <div class="choices" id="levels" style="flex-direction:column"></div>
+      <p id="privacyNote" hidden style="margin:12px 0 0;padding:10px 12px;border:1px solid #8a6d3b;border-radius:8px">Heads up: every creator in the lounge can read this brief while it's open. Nothing is published afterwards, but leave confidential details out of the brief. For a brief only your team can see, choose Totally Private.</p>
     </div>
 
     <div class="card">
@@ -143,6 +144,7 @@ function totals() {
   $("pot").textContent = `$${pot}`;
   $("fee").textContent = `$${l.fee}`;
   $("feeLabel").textContent = `${l.label} naming service fee`;
+  $("privacyNote").hidden = !(l.tier === "double-blind" || l.tier === "secure");
   $("total").textContent = `$${pot + l.fee}`;
   $("minPot").textContent = `${l.label} briefs need a Creative Fee pool of at least $${l.minPot}.`;
   $("pay").textContent = `Pay $${pot + l.fee} with Stripe`;
