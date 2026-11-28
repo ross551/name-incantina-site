@@ -109,11 +109,11 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 // Same choices and rules as the app (src/app/incantations/new.tsx, src/lib/tiers.ts).
 const ROOMS = ["Business", "Product", "Service", "App"];
 const LEVELS = [
-  { tier: "private", label: "Totally Private", fee: 150, minPot: 250, prizes: [150, 70, 30], summary: "Hidden in your own Back Room. You get a code to send to your team or anyone you choose; only people who enter it can see the brief or pour names. You can pour too, and select the names yourself or hold a vote just for your team. Nothing is published." },
-  { tier: "double-blind", label: "Double-Blind", fee: 150, minPot: 250, prizes: [150, 70, 30], summary: "Nothing is ever published. Creators of selected names are told their name was chosen, but not for which brief." },
-  { tier: "secure", label: "Secure", fee: 100, minPot: 100, prizes: [60, 30, 10], summary: "Nothing is published. Creators of selected names are told privately which brief chose their name." },
-  { tier: "open-vote", label: "Open Vote", fee: 55, minPot: 50, prizes: [30, 15, 5], summary: "The top 5 scoring names that clear the bar go straight to a public vote (refunded if fewer than 2 clear). Only the selected names are published." },
-  { tier: "open", label: "Open No Vote", fee: 35, minPot: 50, prizes: [30, 15, 5], summary: "You choose the names. Only the selected names are published." },
+  { tier: "private", label: "Totally Private", fee: 150, prizes: [150, 70, 30], summary: "Hidden in your own Back Room. You get a code to send to your team or anyone you choose; only people who enter it can see the brief or pour names. You can pour too, and select the names yourself or hold a vote just for your team. Nothing is published." },
+  { tier: "double-blind", label: "Double-Blind", fee: 150, prizes: [150, 70, 30], summary: "Nothing is ever published. Creators of selected names are told their name was chosen, but not for which brief." },
+  { tier: "secure", label: "Secure", fee: 100, prizes: [60, 30, 10], summary: "Nothing is published. Creators of selected names are told privately which brief chose their name." },
+  { tier: "open-vote", label: "Open Vote", fee: 55, prizes: [30, 15, 5], summary: "The top 5 scoring names that clear the bar go straight to a public vote (refunded if fewer than 2 clear). Only the selected names are published." },
+  { tier: "open", label: "Open No Vote", fee: 35, prizes: [30, 15, 5], summary: "You choose the names. Only the selected names are published." },
 ];
 const BARS = [65, 70, 75, 80, 85];
 const CLOCKS = [["1 hour", 60], ["6 hours", 360], ["1 day", 1440], ["3 days", 4320]];
@@ -129,24 +129,29 @@ const choice = (container, name, items, checked, render) => {
 const picked = (name) => document.querySelector(`input[name="${name}"]:checked`)?.value;
 const level = () => LEVELS.find((l) => l.tier === picked("level")) ?? LEVELS[4];
 const places = () => Number(picked("places") ?? 3);
+// Owner, Nov 28 2026: Totally Private from $0; others $15 for 1-2 places, $20 for 3.
+const minPool = (l) => (l.tier === "private" ? 0 : places() >= 3 ? 20 : 15);
 const prizes = () => [...document.querySelectorAll(".prize")].slice(0, places()).map((el) => parseInt(el.value, 10));
 
 function drawPrizes(defaults) {
   $("prizeInputs").innerHTML = ["1st", "2nd", "3rd"].slice(0, places()).map((p, i) =>
-    `<div><label>${p} place ($)</label><input class="prize" type="number" min="1" step="1" value="${defaults[i] ?? ""}"></div>`).join("");
+    `<div><label>${p} place ($)</label><input class="prize" type="number" min="0" step="1" value="${defaults[i] ?? ""}"></div>`).join("");
   document.querySelectorAll(".prize").forEach((el) => el.addEventListener("input", totals));
   totals();
 }
 function totals() {
   const ps = prizes();
-  const pot = ps.every((p) => p > 0) ? ps.reduce((a, b) => a + b, 0) : 0;
+  const okPlace = (p) => Number.isInteger(p) && (p > 0 || (level().tier === "private" && p === 0));
+  const pot = ps.every(okPlace) ? ps.reduce((a, b) => a + b, 0) : 0;
   const l = level();
   $("pot").textContent = `$${pot}`;
   $("fee").textContent = `$${l.fee}`;
   $("feeLabel").textContent = `${l.label} naming service fee`;
   $("privacyNote").hidden = !(l.tier === "double-blind" || l.tier === "secure");
   $("total").textContent = `$${pot + l.fee}`;
-  $("minPot").textContent = `${l.label} briefs need a Creative Fee pool of at least $${l.minPot}.`;
+  $("minPot").textContent = l.tier === "private"
+    ? "Any Creative Fee pool from $0. Places can pay the same."
+    : `${l.label} briefs need a Creative Fee pool of at least $${minPool(l)} (${places() === 3 ? "3 places" : "1 or 2 places"}). Places can pay the same.`;
   $("pay").textContent = `Pay $${pot + l.fee} with Stripe`;
 }
 
@@ -195,8 +200,8 @@ $("table").addEventListener("submit", async (e) => {
   const title = $("title").value.trim();
   const brief = $("brief").value.trim() || title; // optional: falls back to what is being named
   const problem = !title ? "Say what's being named."
-    : !ps.every((p) => Number.isInteger(p) && p > 0) ? "Every paid place needs a whole-dollar amount."
-    : pot < l.minPot ? `${l.label} briefs need a Creative Fee pool of at least $${l.minPot}.`
+    : !ps.every((p) => Number.isInteger(p) && (p > 0 || (l.tier === "private" && p === 0))) ? "Every paid place needs a whole-dollar amount."
+    : pot < minPool(l) ? `${l.label} briefs need a Creative Fee pool of at least $${minPool(l)}.`
     : ps.some((p, i) => i > 0 && p > ps[i - 1]) ? "Creative Fees should go down from 1st to 3rd."
     : !$("agree").checked ? "Please acknowledge the notice above." : null;
   if (problem) { err.textContent = problem; return; }
