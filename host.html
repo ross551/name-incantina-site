@@ -116,7 +116,7 @@ const LEVELS = [
   { tier: "open", label: "Open No Vote", fee: 35, prizes: [30, 15, 5], summary: "You choose the names. Only the selected names are published, in the app only, 72 hours after the brief closes." },
 ];
 const BARS = [65, 70, 75, 80, 85];
-const CLOCKS = [["1 hour", 60], ["6 hours", 360], ["1 day", 1440], ["3 days", 4320]];
+const CLOCKS = [["1 day", 1440], ["4 days", 5760], ["8 days", 11520]];
 const TABLE_NAMES = ["The Brass Booth", "The Mahogany Room", "The Velvet Corner", "The Neon Bar Top", "The Ember Lounge", "The Library Bar", "The Copper Still"];
 
 const $ = (id) => document.getElementById(id);
@@ -159,7 +159,7 @@ choice("rooms", "room", ROOMS, 1, (r) => r);
 choice("levels", "level", LEVELS, 4, (l) => `${l.label}: $${l.fee} fee<small>${l.summary}</small>`);
 choice("places", "places", [1, 2, 3], 2, (n) => `${n}`);
 choice("bars", "bar", BARS, 2, (n) => `${n}+`);
-choice("clocks", "clock", CLOCKS, 2, (c) => c[0]);
+choice("clocks", "clock", CLOCKS, 2, (c) => c[0]); // 8 days by default
 document.querySelectorAll('input[name="level"]').forEach((el) => el.addEventListener("change", () => drawPrizes(level().prizes)));
 document.querySelectorAll('input[name="places"]').forEach((el) => el.addEventListener("change", () => drawPrizes(prizes())));
 drawPrizes(level().prizes);
